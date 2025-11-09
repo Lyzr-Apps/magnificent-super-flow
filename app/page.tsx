@@ -81,6 +81,19 @@ interface GeneratedPlan {
   generation_status: string
 }
 
+function createDefaultDay(): DayPlan {
+  const defaultMeal: MealData = {
+    name: 'Meal',
+    type: 'breakfast',
+    description: 'Loading meal data...'
+  }
+  return {
+    breakfast: { ...defaultMeal, type: 'breakfast' },
+    lunch: { ...defaultMeal, type: 'lunch' },
+    dinner: { ...defaultMeal, type: 'dinner' }
+  }
+}
+
 export default function MealPlannerApp() {
   const [activeTab, setActiveTab] = useState('home')
   const [selectedRestrictions, setSelectedRestrictions] = useState<string[]>([])
@@ -140,21 +153,38 @@ Structure the response as a JSON object with days 1-5, each containing breakfast
       const data = await response.json()
 
       if (data.success && data.response) {
-        const parsedMealPlan = typeof data.response === 'string'
-          ? JSON.parse(data.response)
-          : data.response
+        try {
+          const parsedMealPlan = typeof data.response === 'string'
+            ? JSON.parse(data.response)
+            : data.response
 
-        setMealPlan({
-          meal_plan: parsedMealPlan.meal_plan || parsedMealPlan,
-          preferences_applied: {
-            dietary_restrictions: selectedRestrictions,
-            cuisine_preferences: selectedCuisines,
-            complexity
-          },
-          total_meals: 15,
-          generation_status: 'success'
-        })
-        setActiveTab('dashboard')
+          // Extract meal plan data - handle nested structure
+          let mealPlanData = parsedMealPlan.meal_plan || parsedMealPlan.result?.meal_plan || parsedMealPlan
+
+          // Ensure all 5 days exist with proper structure
+          const validMealPlan: MealPlan = {
+            day_1: mealPlanData.day_1 || mealPlanData.day1 || createDefaultDay(),
+            day_2: mealPlanData.day_2 || mealPlanData.day2 || createDefaultDay(),
+            day_3: mealPlanData.day_3 || mealPlanData.day3 || createDefaultDay(),
+            day_4: mealPlanData.day_4 || mealPlanData.day4 || createDefaultDay(),
+            day_5: mealPlanData.day_5 || mealPlanData.day5 || createDefaultDay()
+          }
+
+          setMealPlan({
+            meal_plan: validMealPlan,
+            preferences_applied: {
+              dietary_restrictions: selectedRestrictions,
+              cuisine_preferences: selectedCuisines,
+              complexity
+            },
+            total_meals: 15,
+            generation_status: 'success'
+          })
+          setActiveTab('dashboard')
+        } catch (parseErr) {
+          setError('Error parsing meal plan data. Please try again.')
+          console.error('Parse error:', parseErr)
+        }
       } else {
         setError('Failed to generate meal plan. Please try again.')
       }
@@ -391,6 +421,13 @@ Provide the meals in JSON format with breakfast, lunch, and dinner as keys. Each
                     const dayData = mealPlan.meal_plan[dayKey]
                     const isRegenerating = regeneratingDay === dayKey
 
+                    // Skip if day data doesn't exist
+                    if (!dayData) return null
+
+                    const breakfast = dayData.breakfast || { name: 'Loading...', description: '', type: 'breakfast' }
+                    const lunch = dayData.lunch || { name: 'Loading...', description: '', type: 'lunch' }
+                    const dinner = dayData.dinner || { name: 'Loading...', description: '', type: 'dinner' }
+
                     return (
                       <Card key={dayNum} className="border-0 shadow-md overflow-hidden">
                         <Accordion type="single" collapsible>
@@ -411,7 +448,7 @@ Provide the meals in JSON format with breakfast, lunch, and dinner as keys. Each
                               <div className="space-y-4 p-6 bg-white">
                                 {/* Breakfast */}
                                 <MealCard
-                                  meal={dayData.breakfast}
+                                  meal={breakfast}
                                   mealType="breakfast"
                                   isRegenerating={regeneratingMeal === `${dayKey}-breakfast`}
                                   onRegenerate={() => regenerateMeal(dayKey, 'breakfast')}
@@ -421,7 +458,7 @@ Provide the meals in JSON format with breakfast, lunch, and dinner as keys. Each
 
                                 {/* Lunch */}
                                 <MealCard
-                                  meal={dayData.lunch}
+                                  meal={lunch}
                                   mealType="lunch"
                                   isRegenerating={regeneratingMeal === `${dayKey}-lunch`}
                                   onRegenerate={() => regenerateMeal(dayKey, 'lunch')}
@@ -431,7 +468,7 @@ Provide the meals in JSON format with breakfast, lunch, and dinner as keys. Each
 
                                 {/* Dinner */}
                                 <MealCard
-                                  meal={dayData.dinner}
+                                  meal={dinner}
                                   mealType="dinner"
                                   isRegenerating={regeneratingMeal === `${dayKey}-dinner`}
                                   onRegenerate={() => regenerateMeal(dayKey, 'dinner')}
