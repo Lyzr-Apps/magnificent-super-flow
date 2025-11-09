@@ -83,9 +83,16 @@ interface GeneratedPlan {
 
 function createDefaultDay(): DayPlan {
   const defaultMeal: MealData = {
-    name: 'Meal',
+    name: 'Loading...',
     type: 'breakfast',
-    description: 'Loading meal data...'
+    description: 'Loading meal data...',
+    video: {
+      title: 'Video loading...',
+      url: '#',
+      thumbnail: '',
+      duration: '0:00',
+      channel: 'Channel'
+    }
   }
   return {
     breakfast: { ...defaultMeal, type: 'breakfast' },
@@ -140,12 +147,25 @@ export default function MealPlannerApp() {
 - Cuisine Preferences: ${selectedCuisines.join(', ')}
 - Meal Complexity: ${MEAL_COMPLEXITY_OPTIONS.find(o => o.value === complexity)?.label}
 
-For each of the 15 meals (breakfast, lunch, dinner for 5 days), provide:
-1. Meal name
-2. Brief recipe description
-3. YouTube recipe video details (if available): title, URL, thumbnail, duration, channel
+IMPORTANT: For EACH of the 15 meals (breakfast, lunch, dinner for 5 days), you MUST include:
+1. name (string): Meal name
+2. description (string): Brief recipe description
+3. type (string): 'breakfast', 'lunch', or 'dinner'
+4. video (object): REQUIRED - YouTube recipe video details with these exact fields:
+   - title (string): YouTube video title
+   - url (string): Full YouTube video URL (e.g., https://www.youtube.com/watch?v=...)
+   - thumbnail (string): Thumbnail image URL
+   - duration (string): Video duration (e.g., "12:45")
+   - channel (string): Channel name
 
-Structure the response as a JSON object with days 1-5, each containing breakfast, lunch, and dinner meals.`,
+Return VALID JSON with structure:
+{
+  "day_1": { "breakfast": {...}, "lunch": {...}, "dinner": {...} },
+  "day_2": { "breakfast": {...}, "lunch": {...}, "dinner": {...} },
+  "day_3": { "breakfast": {...}, "lunch": {...}, "dinner": {...} },
+  "day_4": { "breakfast": {...}, "lunch": {...}, "dinner": {...} },
+  "day_5": { "breakfast": {...}, "lunch": {...}, "dinner": {...} }
+}`,
           agent_id: '68fd263d71c6b27d6c8eb80f'
         })
       })
@@ -204,13 +224,24 @@ Structure the response as a JSON object with days 1-5, each containing breakfast
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: `Generate a single meal for the following preferences:
-- Meal Type: ${mealType}
+          message: `Generate a single ${mealType} meal for the following preferences:
 - Dietary Restrictions: ${selectedRestrictions.join(', ')}
 - Cuisine Preferences: ${selectedCuisines.join(', ')}
 - Meal Complexity: ${MEAL_COMPLEXITY_OPTIONS.find(o => o.value === complexity)?.label}
 
-Provide the meal in JSON format with: name, description, and YouTube video details (title, URL, thumbnail, duration, channel).`,
+Return VALID JSON with these REQUIRED fields:
+{
+  "name": "Meal name",
+  "type": "${mealType}",
+  "description": "Brief recipe description",
+  "video": {
+    "title": "YouTube video title",
+    "url": "https://www.youtube.com/watch?v=...",
+    "thumbnail": "Thumbnail URL",
+    "duration": "12:45",
+    "channel": "Channel name"
+  }
+}`,
           agent_id: '68fd263d71c6b27d6c8eb80f'
         })
       })
@@ -255,7 +286,45 @@ Provide the meal in JSON format with: name, description, and YouTube video detai
 - Cuisine Preferences: ${selectedCuisines.join(', ')}
 - Meal Complexity: ${MEAL_COMPLEXITY_OPTIONS.find(o => o.value === complexity)?.label}
 
-Provide the meals in JSON format with breakfast, lunch, and dinner as keys. Each meal should include: name, description, and YouTube video details (title, URL, thumbnail, duration, channel).`,
+Return VALID JSON with this exact structure. Each meal MUST include a video object:
+{
+  "breakfast": {
+    "name": "Meal name",
+    "type": "breakfast",
+    "description": "Brief recipe description",
+    "video": {
+      "title": "YouTube video title",
+      "url": "https://www.youtube.com/watch?v=...",
+      "thumbnail": "Thumbnail URL",
+      "duration": "12:45",
+      "channel": "Channel name"
+    }
+  },
+  "lunch": {
+    "name": "Meal name",
+    "type": "lunch",
+    "description": "Brief recipe description",
+    "video": {
+      "title": "YouTube video title",
+      "url": "https://www.youtube.com/watch?v=...",
+      "thumbnail": "Thumbnail URL",
+      "duration": "12:45",
+      "channel": "Channel name"
+    }
+  },
+  "dinner": {
+    "name": "Meal name",
+    "type": "dinner",
+    "description": "Brief recipe description",
+    "video": {
+      "title": "YouTube video title",
+      "url": "https://www.youtube.com/watch?v=...",
+      "thumbnail": "Thumbnail URL",
+      "duration": "12:45",
+      "channel": "Channel name"
+    }
+  }
+}`,
           agent_id: '68fd263d71c6b27d6c8eb80f'
         })
       })
